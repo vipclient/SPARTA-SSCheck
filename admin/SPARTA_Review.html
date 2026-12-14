@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src blob:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPARTA · Разбор проверки</title>
+<style>
+:root{color-scheme:dark;--bg:#131415;--box:#1d1e20;--line:#363739;--ink:#f7f4ed;--mut:#b6b5b1;--hot:#ff875d;--glow:#ffab8d;--good:#8ed9be}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1350px;padding:0 clamp(14px,3vw,46px) 28px;background:var(--bg);color:var(--ink);font:15px/1.48 system-ui,sans-serif}
+[hidden]{display:none!important}header,.row,.between,.brand,.tools,.inputs,.marks,nav,button,.file{display:flex;align-items:center;gap:10px}
+.between,header{justify-content:space-between}header{height:72px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.brand{font-weight:850;letter-spacing:.15em;font-size:17px}.brand svg{width:29px;height:34px;fill:var(--hot)}
+.tag,small,p,footer{color:var(--mut)}.tag, .counter,code,time,.eyebrow{font:600 13px/1.45 ui-monospace,Consolas,monospace;letter-spacing:.02em}.tag{letter-spacing:.1em;font-weight:500}
+.eyebrow{color:var(--hot);letter-spacing:.13em;text-transform:uppercase;font-size:12px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.04em;line-height:1.16}h2{font-size:20px;letter-spacing:-.03em}p{font-size:14px;line-height:1.52}h1+p,.smallgap{margin-top:7px}
+button,.file,select{background:#2b2c2e;border:1px solid #464749;font:600 14px/1.3 system-ui,sans-serif;color:var(--ink);padding:10px 13px;min-height:41px;justify-content:center;border-radius:8px;cursor:pointer}
+button:hover:not(:disabled),.file:hover,select:hover{border-color:#92928e;background:#353638}
+button:disabled,select:disabled{opacity:.44;cursor:default}
+button:focus-visible,.file:focus-within,select:focus-visible,summary:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
+.primary{color:#211915;background:var(--hot);border-color:var(--hot)}.primary:hover:not(:disabled){background:var(--glow);border-color:var(--glow)}
+.file{position:relative;overflow:hidden}.file input{position:absolute;width:1px;height:1px;opacity:0}
+.file svg{height:18px;width:18px;stroke:currentColor;stroke-width:1.8;fill:none;flex:none}.name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:205px}
+.inputs{margin:20px 0 14px;flex-wrap:wrap}.inputs .selectwrap{display:flex;gap:10px;align-items:center;margin-left:auto;min-width:0}
+select{max-width:100%;min-width:0}.help{font-size:14px;max-width:560px}summary{cursor:pointer;color:var(--glow);font-weight:600}
+.help ol{line-height:1.6;padding-left:21px;color:var(--mut);margin:10px 0}li+li{margin-top:7px}
+#notice{font-size:14px;color:var(--glow);margin-bottom:15px}#notice:empty{display:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,345px);gap:16px;align-items:start}
+.panel{background:var(--box);border:1px solid var(--line);border-radius:15px;overflow:hidden;min-width:0}
+.screen{background:#0d0e0f;display:grid;position:relative;place-items:center;width:100%;aspect-ratio:16/9;max-height:60vh;overflow:hidden}
+video{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+.empty{display:grid;justify-items:center;gap:11px;text-align:center;padding:15px}.empty svg{width:80px;height:70px;color:#baafa6;stroke-width:1.5;fill:none;stroke:currentColor}
+.tools{gap:6px;flex-wrap:wrap;padding:12px}button.mini,select.mini{font-size:13px;padding:8px 10px;min-height:35px}.tools time{margin-left:auto;font-size:13px;color:var(--mut)}
+.side{padding:19px;display:grid;gap:14px}.side section+section{border-top:1px solid var(--line);padding-top:14px}
+code,.counter{color:var(--glow)}.counter{font-size:12px}.bigcode{display:block;font:700 21px/1.3 ui-monospace,Consolas,monospace;color:#9ce6ff;letter-spacing:.025em;margin:8px 0}
+.wide{width:100%}.marks{margin:15px 0 10px;gap:7px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.mark{display:block;text-align:left;position:relative;padding:11px 10px;min-width:0;font-size:14px}.mark b,.mark small{display:block}.mark small{font-size:12px;margin-top:4px;font-weight:500}
+.mark[aria-current=true],.answers button[aria-pressed=true]{border-color:var(--hot);background:#3b2922;color:#ffb99f}
+.mark.done:after{content:'';width:7px;height:7px;background:var(--good);border-radius:50%;position:absolute;top:13px;right:10px}
+.answers{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0}.answers button{justify-content:flex-start;padding:9px 11px;font-weight:500;min-height:37px;text-align:left}
+.nav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}.nav button{flex:1}
+#result{padding:18px;margin-top:18px}#summary{margin:10px 0;font-weight:600;color:var(--ink)}.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:13px}.compare img,.compare canvas{width:100%;height:auto;max-height:62vh;object-fit:contain;background:#101011}.compare a{color:var(--glow)}.compare p{margin:6px 0}
+#after{display:grid;gap:11px}.sub{color:var(--mut);font-size:13px}.file:has(input:disabled){opacity:.4;cursor:default}footer{margin-top:22px;border-top:1px solid var(--line);padding-top:14px;font-size:13px;line-height:1.6}
+@media(max-width:940px){main{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.side section+section{border:0;padding:0}.marks{margin-top:10px}.inputs .selectwrap{margin-left:0}.between{flex-wrap:wrap}.screen{max-height:none}}
+@media(max-width:620px){.marks{grid-template-columns:repeat(3,1fr)}.side,.compare{grid-template-columns:1fr}.side section+section{border-top:1px solid var(--line);padding-top:14px}.inputs>*{width:100%}.inputs select{flex:1}.tag{font-size:10px}.brand{font-size:15px}header{height:58px}button.mini{font-size:12px;padding:8px}.tools time{margin:0}.inputs{margin-top:14px}.empty svg{height:44px}.empty{gap:6px}.empty h2{font-size:18px}.sub{font-size:12px}.name{max-width:230px}.mark{padding:8px}}
+#colorBox{margin-top:13px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--box);font-size:14px}
+.colorBody{display:grid;gap:10px;margin-top:12px}.colorBody .row{flex-wrap:wrap;gap:6px}#shade{border:1px solid #bbb;border-radius:5px}#plot{display:block;width:100%;height:86px;cursor:crosshair}dialog{width:min(95vw,1500px);padding:14px;background:var(--box);border-radius:12px;border:1px solid var(--line)}dialog::backdrop{background:#000d}#pickerFrame{display:block;width:100%;height:auto;margin-top:10px;cursor:crosshair}#shade{flex-shrink:0}
+</style>
+<header><div class="brand"><svg viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 2 6v12q1 11 15 19 14-8 15-19V6zM6 9l11-4 11 4v9q-1 8-11 14Q7 26 6 18Z" fill-rule="evenodd"/><path d="m17 8-8 13 3 3 5-9 5 9 3-3Z"/></svg>SPARTA <span class="tag">/ 02</span></div><span class="tag">ЛОКАЛЬНЫЙ ПРОСМОТР</span></header>
+<div class="between"><h1>Разбор проверки</h1>
+<details class="help"><summary>Как провести разбор</summary><ol>
+<li>Откройте журнал сервера версии 2 и исходное видео. Выберите серию по номеру на экране. Порядок запросов пока скрыт.</li>
+<li>На паузе найдите первый кадр с меткой 1/6 и нажмите «Привязать начало». Сверяйте номер и код каждого эпизода. При сдвиге времени привяжите начало конкретной метки заново.</li>
+<li>Просмотрите интервалы до и после каждого события. Оценивайте один и тот же подозрительный элемент. Не учитывайте исчезновение самой надписи SPARTA. Если код не совпадает или кадр пропущен, укажите «Не могу оценить».</li>
+<li>После шести оценок откройте порядок. Для каждого запроса можно выбрать оригинал снимка и сопоставить его с видео. При повторной загрузке файлов оценки сбросятся.</li></ol></details></div>
+<p class="smallgap">Сначала оцените шесть эпизодов. Узнать, когда сервер запрашивал снимки, можно после разметки.</p>
+<div class="inputs">
+<label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 12h6M9 16h6M14 3v5h5"/></svg><span class="name" id="logName">Журнал сервера</span><input id="log" type="file" accept=".log,.txt,text/plain"></label>
+<label class="file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4z"/></svg><span class="name" id="videoName">Видео игры</span><input id="file" type="file" accept="video/*,.webm,.mp4,.mov"></label>
+<div class="selectwrap"><span class="sub">Серия</span><select id="series" aria-label="Серия проверки" disabled><option>Нет журнала</option></select></div>
+</div>
+<div role="status" id="notice"></div>
+<main>
+<div>
+<div class="panel"><div class="screen">
+<video id="v" controls muted playsinline preload="auto" hidden></video>
+<div class="empty" id="empty"><svg viewBox="0 0 80 70" aria-hidden="true"><rect x="5" y="7" width="70" height="49" rx="6"/><path d="M21 63h38M40 56v7M35 23l14 9-14 9z"/><path d="M12 20v-6h7M61 49h7v-6" stroke="#ff875d" stroke-width="2"/></svg><h2>Откройте запись игры</h2><p>Подойдёт видео монитора или игрового окна.</p></div>
+</div>
+<div class="tools">
+<button class="mini" id="minus" disabled>−0,04 с</button><button class="mini" id="plus" disabled>+0,04 с</button>
+<select class="mini" id="speed" aria-label="Скорость воспроизведения"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option></select>
+<button class="mini" id="loop" disabled>Повтор ±0,8 с</button><time id="time">0,00 с</time></div></div>
+<nav class="marks" id="marks" aria-label="Метки"></nav>
+<p class="sub" id="status">Нужна полная серия с тремя запросами и тремя контрольными эпизодами.</p>
+<details id="colorBox">
+<summary>Отследить цвет в эпизоде</summary>
+<div class="colorBody">
+ <p id="colorInfo">Выберите заметный цвет на кадре, где виден нужный элемент.</p>
+ <div class="row"><canvas id="shade" width="23" height="23" hidden></canvas><button class="mini" id="pickColor" disabled>Выбрать цвет</button><select class="mini" id="scope" aria-label="Область подсчёта" hidden><option value="0.4">Вокруг точки · 40% × 40%</option><option value="0.2">Вокруг точки · 20% × 20%</option><option value="1">Весь кадр</option></select><button class="mini" id="scan" hidden>Проверить цвет</button></div>
+ <div id="graph" hidden>
+ <canvas id="plot" aria-label="Число пикселей выбранного цвета"></canvas>
+ <div class="between sub"><span>−0,5 с</span><span>Ориентир</span><span>+0,5 с</span></div>
+ <button class="mini smallgap" id="lowest">К первому минимуму</button></div>
+ <p class="sub">61 замер за секунду, включая обе границы. Один кадр может повторяться. Допуск ±30 по каждому каналу RGB. Область остаётся на месте. Если объект вышел из неё, выберите точку заново. Движение камеры, освещение и сжатие влияют на результат.</p>
+</div></details>
+<dialog id="picker"><div class="between"><p>Нажмите на цвет элемента в кадре. Избегайте самой метки SPARTA.</p><button class="mini" id="closePicker">Закрыть</button></div><canvas id="pickerFrame"></canvas></dialog>
+</div>
+<aside class="panel side">
+<section>
+<div class="between"><div id="step" class="eyebrow">Синхронизация</div><span id="index" class="counter">01 / 06</span></div>
+<div id="key" class="bigcode">1/6 · ——— ———</div>
+<p id="instruction">Поставьте видео на паузу в момент появления первой метки SPARTA.</p>
+<button class="wide smallgap" id="bind" disabled>Привязать начало</button>
+<div class="nav"><button id="before" class="mini" disabled>До</button><button id="at" class="mini" disabled>Момент</button><button id="later" class="mini" disabled>После</button></div>
+</section>
+<section id="blind">
+<div class="between"><h2>Что видно?</h2><span class="counter" id="count">0 из 6</span></div>
+<p class="smallgap">Следите за одной и той же графикой поверх игры. Надпись SPARTA не учитывайте.</p>
+<div id="answers" class="answers"></div>
+<button id="next" class="primary wide" disabled>Следующий эпизод</button>
+</section>
+<section id="after" hidden><h2 id="type"></h2><p id="facts"></p><p id="opinion"></p>
+<label class="file" id="attach"><span class="name">Сопоставить снимок</span><input id="image" type="file" accept="image/png,image/jpeg,image/bmp,.bmp"></label>
+<button id="report">Сохранить разбор в TXT</button>
+</section>
+</aside>
+</main>
+<div id="result" class="panel" hidden>
+<h2>Сравнение эпизодов</h2><p id="summary"></p><p id="caveat"></p>
+<div class="compare" id="compare" hidden>
+<div><p id="frameTime"></p><canvas id="frame"></canvas><button class="mini" id="refresh">Взять текущий кадр</button></div>
+<div><p id="snapName"></p><img id="snap" alt="Выбранный оригинал игрового снимка"><p>Сверьте код, положение игрока и видимую графику. Не сравнивайте попиксельно кадры с разным временем.</p></div>
+</div>
+</div>
+<footer>Файлы остаются в браузере. Видео и журнал не отправляются в сеть. Время события приблизительное. Пропавшая метка, пауза игры или несовпадение кадров сами по себе не доказывают использование чита.</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),v=$('v'),el=(tag,txt)=>{const x=document.createElement(tag);x.textContent=txt;return x};
+const names=['Элемент исчез и вернулся','Элемент оставался виден','Замер весь кадр','Не могу оценить'];
+const secs=t=>t.toFixed(2).replace('.',',')+' с',label=e=>e.kind==='REQUEST'?'Запрос':'Контроль';
+let all=[],series=null,selected=0,anchors=[],notes=[],revealed=false,loaded=false,videoURL='',looping=false,rev=0;
+function parseLog(raw){
+ const groups=new Map();
+ for(const line of raw.split(/\r?\n/)){
+  if(line.length>520)continue;
+  const m=/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d check=(\d{1,10}-\d{1,9}) (BEGIN|SAMPLE|END) (.*)$/.exec(line);
+  if(!m)continue;
+  const [,id,action,data]=m;
+  if(action==='BEGIN'){
+   const map=/^map=([\w:-]{1,63}) /.exec(data);
+   if(groups.has(id)){groups.get(id).invalid=true;continue}
+   if(map)groups.set(id,{id,map:map[1],date:line.slice(0,19),samples:[],ended:false,invalid:false});
+   continue
+  }
+  const a=groups.get(id);if(!a)continue;
+  if(a.ended){a.invalid=true;continue}
+  if(action==='END'){a.ended=true;if(data!=='samples=6 sent=3 reason=complete')a.invalid=true;continue}
+  const fields=/^n=([1-6]) code=([1-9]\d{5}) mark=(\d{1,9}\.\d{3}) game=(\d{1,9}\.\d{3}) type=(REQUEST|CONTROL) hp=(-?\d+) armor=(-?\d+) xyz=(-?\d+,-?\d+,-?\d+)$/.exec(data);
+  if(!fields){a.invalid=true;continue}
+  const [,n,code,mark,game,kind,hp,armor,xyz]=fields,prev=a.samples.at(-1);
+  if(+n!==a.samples.length+1||+game<+mark||game-mark>2.31||(prev&&+mark<=prev.game)||a.samples.some(x=>x.code===code)){a.invalid=true;continue}
+  a.samples.push({code,mark:+mark,game:+game,kind,hp,armor,xyz});
+ }
+ return [...groups.values()].filter(a=>a.ended&&!a.invalid&&a.samples.length===6&&a.samples.filter(e=>e.kind==='REQUEST').length===3).reverse()
+}
+function notice(msg=''){$('notice').textContent=msg}
+function stopLoop(){looping=false;$('loop').textContent='Повтор ±0,8 с'}
+function clearShot(){if($('snap').hasAttribute('src'))URL.revokeObjectURL($('snap').src);$('snap').removeAttribute('src');$('compare').hidden=true;$('image').value=''}
+function reset(){
+ stopLoop();v.pause();clearShot();clearSignal(true);selected=0;anchors=[];notes=Array(6).fill(null);revealed=false;
+ $('result').hidden=true;$('after').hidden=true;$('blind').hidden=false;draw()
+}
+function choose(){
+ series=all[+$('series').value]||null;notice();reset()
+}
+$('log').onchange=async()=>{
+ const file=$('log').files[0];if(!file)return;
+ const token=++rev;
+ $('logName').textContent=file.name;all=[];series=null;reset();$('series').disabled=true;$('series').replaceChildren(new Option('Чтение…',''));
+ try{
+  if(file.size>12*1024*1024)throw Error('Журнал больше 12 МБ. Выделите нужную серию от BEGIN до END в отдельный файл.');
+  const raw=await file.text();if(token!==rev)return;
+  all=parseLog(raw);
+  if(!all.length)throw Error('Нет полных серий версии 2. Проверьте журнал и причину в строке END. Прерванные серии не оцениваются.');
+  $('series').replaceChildren(...all.map((a,i)=>new Option(a.id+' · '+a.map,''+i)));$('series').disabled=false;choose()
+ }catch(e){$('series').replaceChildren(new Option('Нет серий',''));notice(e.message)}
+};
+$('series').onchange=choose;
+$('file').onchange=()=>{
+ const file=$('file').files[0];if(!file)return;loaded=false;notice();reset();
+ if(videoURL)URL.revokeObjectURL(videoURL);
+ $('videoName').textContent=file.name;$('empty').hidden=true;v.hidden=false;
+ videoURL=URL.createObjectURL(file);v.src=videoURL;v.load()
+};
+v.onloadedmetadata=()=>{if(!Number.isFinite(v.duration))v.currentTime=1e7};
+v.ondurationchange=()=>{if(!loaded&&v.currentTime>100000&&Number.isFinite(v.duration))v.currentTime=0};
+v.onloadeddata=()=>{loaded=true;v.playbackRate=+$('speed').value;draw()};
+v.onerror=()=>{loaded=false;reset();v.hidden=true;$('empty').hidden=false;notice('Браузер не прочитал видео. Используйте WebM с VP8 или MP4 с H.264 в совместимом браузере.')};
+$('speed').onchange=()=>{v.playbackRate=+$('speed').value};
+function stamp(i){
+ if(!series||anchors[0]===undefined)return null;
+ const base=series.samples[0],event=series.samples[i];
+ return (anchors[i]??(anchors[0]+event.mark-base.mark))+event.game-event.mark
+}
+function within(t){return t!==null&&Number.isFinite(t)&&t>=0&&t<=v.duration}
+function seek(t){
+ if(!loaded||!within(t))return false;
+ v.pause();stopLoop();v.currentTime=t;return true
+}
+function relative(dt){if(stamp(selected)!==null)seek(stamp(selected)+dt)}
+$('minus').onclick=()=>seek(Math.max(0,v.currentTime-0.04));
+$('plus').onclick=()=>seek(Math.min(v.duration,v.currentTime+0.04));
+$('before').onclick=()=>relative(-0.45);$('at').onclick=()=>relative(0);$('later').onclick=()=>relative(0.45);
+$('loop').onclick=async()=>{
+ if(looping){stopLoop();v.pause();return}
+ if(!seek(stamp(selected)-0.8))return;
+ looping=true;$('loop').textContent='Остановить повтор';
+ try{await v.play()}catch{stopLoop()}
+};
+function tick(){
+ $('time').textContent=secs(v.currentTime);
+ if(looping&&v.currentTime>=stamp(selected)+0.8&&!v.seeking)v.currentTime=stamp(selected)-0.8;
+ if(!v.paused)requestAnimationFrame(tick)
+}
+v.onplay=()=>requestAnimationFrame(tick);v.ontimeupdate=()=>{$('time').textContent=secs(v.currentTime)};
+v.onpause=()=>{if(v.paused)stopLoop()};
+$('bind').onclick=()=>{
+ if(!series||!loaded||revealed)return;
+ v.pause();stopLoop();
+ if(!Number.isFinite(v.duration)){notice('Не удалось определить длину видео. Проверьте возможность перемотки файла.');return}
+ if(selected===0){anchors=[];notes.fill(null)}else notes[selected]=null;
+ clearSignal();anchors[selected]=v.currentTime;notice();draw();relative(0)
+};
+function select(i){
+ stopLoop();v.pause();clearShot();clearSignal();selected=i;notice();
+ if(!seek(stamp(i)))notice('Видео не охватывает расчётный момент. Проверьте начало и длительность записи.');
+ draw()
+}
+function draw(){
+ const e=series?.samples[selected],t=stamp(selected),synced=t!==null&&loaded,valid=synced&&within(t),n=notes.filter(x=>x!==null).length;
+ $('step').textContent=revealed?'Результат':synced?'Эпизод':'Синхронизация';
+ $('index').textContent='0'+(selected+1)+' / 06';
+ $('key').textContent=(selected+1)+'/6 · '+(e?.code||'——— ———');
+ $('instruction').textContent=!synced?'Найдите первый кадр с меткой 1/6 и поставьте видео на паузу.':valid?
+ 'Ориентир на видео — '+secs(t)+'. Сверьте код и просмотрите соседние кадры.':'Момент вне записи. Проверьте привязку или отметьте пропуск.';
+ $('pickColor').disabled=!synced;$('bind').hidden=revealed;$('bind').disabled=!e||!loaded;
+ $('bind').textContent=!synced?'Привязать начало':selected?'Уточнить по началу этой метки':'Сбросить оценки и привязать';
+ $('minus').disabled=$('plus').disabled=!loaded;
+ $('before').disabled=!valid||!within(t-0.45);$('at').disabled=!valid;$('later').disabled=!valid||!within(t+0.45);$('loop').disabled=!valid||!within(t-0.8)||!within(t+0.8);
+ $('status').textContent=series?series.date+'  ·  '+series.map+'  ·  '+series.id+'  ·  '+(revealed?'Порядок раскрыт':'Порядок скрыт'):'Нужна полная серия с тремя запросами и тремя контрольными эпизодами.';
+ $('marks').replaceChildren();
+ for(let i=0;i<6;i++){
+  const item=series?.samples[i],b=el('button','');
+  b.className='mark'+(notes[i]!==null?' done':'');b.setAttribute('aria-current',String(i===selected));
+  b.disabled=!synced;b.append(el('b','0'+(i+1)),el('small',revealed?label(item):item?.code||'—'));
+  b.onclick=()=>select(i);$('marks').append(b)
+ }
+ $('count').textContent=n+' из 6';
+ [...$('answers').children].forEach((b,i)=>{b.disabled=!synced||(!valid&&i!==3);b.setAttribute('aria-pressed',String(notes[selected]===i))});
+ $('next').disabled=!synced||notes[selected]===null;
+ $('next').textContent=n===6?'Раскрыть порядок':'Следующий эпизод';
+ if(revealed){
+  $('type').textContent=e.kind==='REQUEST'?'Запрос snapshot':'Контроль без snapshot';
+  $('facts').textContent='Время на карте '+secs(e.game)+' · HP '+e.hp+' · броня '+e.armor+' · XYZ '+e.xyz;
+  $('opinion').textContent='Оценка — '+names[notes[selected]];
+  $('attach').hidden=e.kind!=='REQUEST'||!valid
+ }
+}
+names.forEach((name,i)=>{
+ const b=el('button',name);b.onclick=()=>{notes[selected]=i;draw()};$('answers').append(b)
+});
+$('next').onclick=()=>{
+ if(notes.includes(null)){
+  for(let offset=1;offset<=6;offset++){const i=(selected+offset)%6;if(notes[i]===null){select(i);return}}
+ }else{
+  revealed=true;$('result').hidden=false;$('blind').hidden=true;$('after').hidden=false;
+  const stat=k=>series.samples.map((e,i)=>e.kind===k?notes[i]:null).filter(x=>x!==null);
+  const line=k=>{const n=stat(k);return n.filter(x=>x===0).length+' из 3, без оценки — '+n.filter(x=>x>=2).length};
+  $('summary').textContent='Исчезновение и возврат элемента. При запросах — '+line('REQUEST')+'. В контроле — '+line('CONTROL')+'.';
+  $('caveat').textContent=(notes.some(x=>x>=2)?'Часть эпизодов не удалось оценить. ':'')+'Оценки внесены вручную. Сопоставьте спорные моменты с оригиналами и демо. Даже полное совпадение с запросами не устанавливает причину.';
+  select(series.samples.findIndex(x=>x.kind==='REQUEST'))
+ }
+};
+function capture(){
+ const c=$('frame');if(!loaded||v.seeking||v.readyState<2){notice('Дождитесь кадра и нажмите «Взять текущий кадр».');return}
+ snapshot(c);$('frameTime').textContent='Видео · '+secs(v.currentTime);notice()
+}
+$('refresh').onclick=capture;
+$('image').onchange=()=>{
+ const f=$('image').files[0];if(!f)return;
+ clearShot();if(f.size>32*1024*1024||!/[.](bmp|jpe?g|png)$/i.test(f.name)){notice('Выберите снимок BMP, PNG или JPEG до 32 МБ.');return}
+ v.pause();stopLoop();$('snapName').textContent='Снимок · '+f.name;
+ $('snap').onload=()=>{$('compare').hidden=false;$('frame').width=0;$('frameTime').textContent='';capture();$('compare').scrollIntoView({block:'nearest'})};
+ $('snap').onerror=()=>{if($('snap').hasAttribute('src')){clearShot();notice('Не удалось прочитать снимок.')}};
+ $('snap').src=URL.createObjectURL(f)
+};
+$('report').onclick=()=>{
+ if(!revealed)return;
+ const lines=['SPARTA 2.0 • Ручной разбор',series.id+' | '+series.map+' | '+series.date,
+  'Видео '+$('videoName').textContent,'',...series.samples.map((e,i)=>
+  (i+1)+'/6 | '+e.code+' | '+label(e)+' | карта '+secs(e.game)+' | видео ~'+secs(stamp(i))+' | '+names[notes[i]]),
+  '',$('summary').textContent,$('caveat').textContent,'Исходные снимки и видео не включены.'];
+ const a=el('a','');a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/plain;charset=utf-8'}));
+ a.download='SPARTA_'+series.id+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+};
+const plot=$('plot'),board=$('picker'),pick=$('pickerFrame');
+let centerX=0,centerY=0,rgb=null, signal=[], scan=null, generation=0;
+const samplesPerSec=60, radius=30;
+function stopScan(){
+ generation++;
+ if(scan){scan.pause();scan.removeAttribute('src');scan.load();scan=null}
+ $('scan').disabled=false;$('scan').textContent='Проверить цвет';
+}
+function clearSignal(resetColor=false){
+ stopScan();signal=[];$('graph').hidden=true;
+ if(resetColor){rgb=null;$('scope').hidden=true;$('scan').hidden=true;$('shade').hidden=true}
+ $('colorInfo').textContent=rgb?'Цвет выбран. Проверьте текущий эпизод.':'Выберите заметный цвет на кадре, где виден нужный элемент.';
+}
+function snapshot(canvas){
+ const scale=Math.min(1,1920/v.videoWidth,1080/v.videoHeight);
+ canvas.width=Math.round(v.videoWidth*scale);canvas.height=Math.round(v.videoHeight*scale);
+ canvas.getContext('2d').drawImage(v,0,0,canvas.width,canvas.height)
+}
+$('pickColor').onclick=()=>{
+ if(v.seeking||v.readyState<2){notice('Дождитесь полной загрузки кадра.');return}
+ v.pause();stopLoop();notice();snapshot(pick);board.showModal()
+};
+$('closePicker').onclick=()=>board.close();
+pick.onclick=event=>{
+ const r=pick.getBoundingClientRect();
+ const x=Math.floor((event.clientX-r.left)*pick.width/r.width),y=Math.floor((event.clientY-r.top)*pick.height/r.height);
+ if(x<0||x>=pick.width||y<0||y>=pick.height)return;
+ const c=pick.getContext('2d').getImageData(x,y,1,1).data;
+ centerX=x/pick.width;centerY=y/pick.height;rgb=Array.from(c.slice(0,3));board.close();clearSignal();
+ const square=$('shade');square.hidden=false;square.title='RGB '+rgb.join(', ');
+ const ctx=square.getContext('2d');ctx.fillStyle='rgb('+rgb.join(',')+')';ctx.fillRect(0,0,square.width,square.height);
+ $('scan').hidden=false;$('scope').hidden=false;
+ if(Math.max(...rgb)-Math.min(...rgb)<35)$('colorInfo').textContent='Этот оттенок близок к серому. В кадре могут быть тысячи похожих точек.'
+};
+function waitVideo(video,kind,action){
+ return new Promise((resolve,reject)=>{
+  const timeout=setTimeout(fail,6500);
+  function clear(){
+   clearTimeout(timeout);
+   video.removeEventListener(kind,ok);video.removeEventListener('error',fail);video.removeEventListener('emptied',fail)
+  }
+  function ok(){clear();resolve()}
+  function fail(){clear();reject(Error('video'))}
+  video.addEventListener(kind,ok);video.addEventListener('error',fail);video.addEventListener('emptied',fail);
+  try{action()}catch{fail()}
+ })
+}
+function measure(pixels,r,g,b){
+ let n=0;
+ for(let i=0;i<pixels.length;i+=4){
+  if(Math.abs(pixels[i]-r)<=30&&Math.abs(pixels[i+1]-g)<=30&&Math.abs(pixels[i+2]-b)<=30)n++
+ }
+ return n
+}
+$('scope').onchange=()=>clearSignal();
+$('scan').onclick=async()=>{
+ const t=stamp(selected);
+ if(!rgb||!within(t-radius/samplesPerSec)||!within(t+radius/samplesPerSec)){notice('Для проверки нужен фрагмент в полсекунды с каждой стороны.');return}
+ notice();v.pause();stopLoop();clearSignal();
+ const id=generation,d=document.createElement('video'),buf=document.createElement('canvas');
+ scan=d;d.muted=true;d.preload='auto';$('scan').disabled=true;
+ const out=[],ctx=buf.getContext('2d',{willReadFrequently:true});
+ try{
+  $('colorInfo').textContent='Измеряем число пикселей похожего цвета в выбранной области…';
+  await waitVideo(d,'loadeddata',()=>{d.src=videoURL});
+  if(id!==generation)return;
+  const scale=Math.min(1,1920/d.videoWidth,1080/d.videoHeight);
+  const fraction=+$('scope').value,w=Math.round(d.videoWidth*fraction),h=Math.round(d.videoHeight*fraction);
+  const x=Math.max(0,Math.min(d.videoWidth-w,Math.round(centerX*d.videoWidth-w/2)));
+  const y=Math.max(0,Math.min(d.videoHeight-h,Math.round(centerY*d.videoHeight-h/2)));
+  buf.width=Math.round(w*scale);buf.height=Math.round(h*scale);
+  if(!buf.width||!buf.height)throw Error('size');
+  for(let i=-radius;i<=radius;i++){
+   const at=t+i/samplesPerSec;
+   await waitVideo(d,'seeked',()=>{d.currentTime=at});
+   if(id!==generation)return;
+   if(d.readyState<2||Math.abs(d.currentTime-at)>.08)throw Error('seek');
+   ctx.drawImage(d,x,y,w,h,0,0,buf.width,buf.height);
+   const amount=measure(ctx.getImageData(0,0,buf.width,buf.height).data,...rgb);
+   out.push({at,amount});$('scan').textContent=out.length+' / '+(2*radius+1)
+  }
+  signal=out;const max=Math.max(...out.map(x=>x.amount));
+  const low=out.reduce((best,x)=>x.amount<best.amount?x:best);
+  $('graph').hidden=false;plot.width=out.length*12;plot.height=98;
+  const g=plot.getContext('2d');g.fillStyle='#101112';g.fillRect(0,0,plot.width,plot.height);
+  out.forEach((pt,j)=>{
+   const h=max?Math.round(pt.amount*85/max):0;
+   g.fillStyle=j===radius?'#ff875d':'#8ed9be';g.fillRect(j*12+1,94-h,10,h+1);
+   if(j===radius)g.fillRect(j*12+5,0,2,98)
+  });
+  $('colorInfo').textContent='Похожих пикселей от '+low.amount+' до '+max+'. '+(max?'Нажмите на столбец, чтобы увидеть кадр.':'Подходящего цвета в этом интервале нет.');
+  $('lowest').disabled=!max||low.amount===max;
+  $('lowest').onclick=()=>seek(low.at);
+ }catch{
+  if(id===generation)$('colorInfo').textContent='Не удалось прочитать нужные кадры. Проверьте видео вручную.'
+ }finally{
+  if(id===generation)stopScan()
+ }
+};
+plot.onclick=ev=>{
+ const r=plot.getBoundingClientRect();
+ const pt=signal[Math.floor((ev.clientX-r.left)/r.width*signal.length)];
+ if(pt)seek(pt.at)
+};
+draw();
+</script></html>
