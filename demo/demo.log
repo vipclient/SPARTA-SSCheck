@@ -1,0 +1,8 @@
+2026-12-14 23:00:05 check=1797282005-42 BEGIN map=de_dust2 auth=DEMO_PLAYER admin=#10 admin_auth=DEMO_ADMIN
+2026-12-14 23:00:08 check=1797282005-42 SAMPLE n=1 code=123456 mark=7.000 game=8.050 type=REQUEST hp=80 armor=55 xyz=123,-24,6
+2026-12-14 23:00:11 check=1797282005-42 SAMPLE n=2 code=205997 mark=10.175 game=11.225 type=CONTROL hp=80 armor=55 xyz=123,-24,6
+2026-12-14 23:00:14 check=1797282005-42 SAMPLE n=3 code=288538 mark=13.350 game=14.400 type=CONTROL hp=80 armor=55 xyz=123,-24,6
+2026-12-14 23:00:17 check=1797282005-42 SAMPLE n=4 code=371079 mark=16.525 game=17.575 type=REQUEST hp=80 armor=55 xyz=123,-24,6
+2026-12-14 23:00:20 check=1797282005-42 SAMPLE n=5 code=453620 mark=19.700 game=20.750 type=CONTROL hp=80 armor=55 xyz=123,-24,6
+2026-12-14 23:00:23 check=1797282005-42 SAMPLE n=6 code=536161 mark=22.875 game=23.925 type=REQUEST hp=80 armor=55 xyz=123,-24,6
+2026-12-14 23:00:26 check=1797282005-42 END samples=6 sent=3 reason=complete
