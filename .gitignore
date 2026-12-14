@@ -1,0 +1,13 @@
+*.log
+!demo/demo.log
+*.dem
+*.webm
+!demo/demo.webm
+*.mp4
+*.mov
+*.bmp
+!demo/demo_01.bmp
+SPARTA_*.txt
+*.zip
+.DS_Store
+Thumbs.db

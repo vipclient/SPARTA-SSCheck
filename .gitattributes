@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.amxx binary
+*.bmp binary
+*.webm binary
+*.png binary
