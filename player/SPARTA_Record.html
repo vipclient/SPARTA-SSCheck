@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPARTA · Запись игрового окна</title>
+<style>
+*{box-sizing:border-box}body{background:#141312;color:#f4f0ea;font:16px/1.48 system-ui,sans-serif;margin:0;padding:clamp(16px,4vw,56px) 16px}main{max-width:900px;margin:auto}header,.bar,.actions,.time{display:flex;align-items:center;gap:12px}header,.bar{justify-content:space-between}
+header{letter-spacing:.14em;font-weight:800;font-size:15px;padding-bottom:18px;border-bottom:1px solid #393634}b{color:#ff794c}small,#meta{font-size:13px;letter-spacing:0;color:#bbb3ab;font-weight:500}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em;margin:20px 0 8px}p{margin:0 0 18px;color:#cbc3bb}
+section{background:#24211f;border:1px solid #403932;border-radius:16px;overflow:hidden}.bar{padding:12px 20px;flex-wrap:wrap;font-size:14px}.time{font-variant-numeric:tabular-nums;color:#d5cec6}#state:before{content:"";display:inline-block;width:8px;height:8px;background:#837a71;border-radius:50%;margin-right:8px}.live #state:before{background:#ff794c;box-shadow:0 0 9px #ff794c88}
+.stage{display:grid;height:clamp(210px,41vh,460px);place-items:center;background:#0d0d0d;position:relative}video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#empty{text-align:center;font-size:15px;color:#bfb6ae;padding:14px}svg{display:block;margin:0 auto 15px;color:#ff794c}
+.actions{padding:0 20px 20px;flex-wrap:wrap}#note{padding:16px 20px;margin:0;min-height:80px;color:#eee7e0}button,a{background:#ff794c;color:#211511;border:none;border-radius:8px;font:650 15px system-ui,sans-serif;padding:13px 20px;cursor:pointer;text-decoration:none}button:hover,a:hover{filter:brightness(1.1)}button.secondary{background:#3a3632;color:#ece7e2}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}[hidden]{display:none!important}footer{margin:18px 2px;color:#aaa29a;font-size:14px}#meta{margin-left:auto}strong{color:#f7f1e9}
+@media(max-width:520px){header small{font-size:11px}.actions>*{width:100%;text-align:center}.bar{padding:12px}#note{padding:14px;font-size:15px}.actions{padding:0 14px 14px}#meta{margin:0}.time{gap:6px}}
+</style>
+<main>
+<header><span>SPARTA <b>/ 02</b></span><small>CS 1.6 &nbsp;·&nbsp; Запись без звука</small></header>
+<h1>Запись игрового окна</h1>
+<p>Запись добровольная. Видео остаётся на вашем компьютере. Отправить его администратору можно вручную после просмотра.</p>
+<section id="panel">
+<div class="bar"><strong id="state">Ожидание</strong><span class="time"><span id="clock">00:00</span> / 01:30</span></div>
+<div class="stage">
+<div id="empty"><svg width="48" height="42" viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="44" height="35" rx="5"/><path d="M2 12h44M8 8h3m3 0h3M24 19v12m-6-6h12"/></svg>Здесь появится выбранное окно</div>
+<video id="view" muted playsinline disablepictureinpicture hidden></video>
+</div>
+<p id="note" role="status"></p>
+<div class="actions">
+<button id="pick">Выбрать окно</button>
+<button id="start" hidden>Начать запись</button>
+<button id="stop" hidden>Остановить запись</button>
+<a id="save" download hidden>Сохранить WebM</a>
+<button class="secondary" id="cancel" hidden>Отмена</button>
+<span id="meta"></span>
+</div>
+</section>
+<footer>На ПК откройте файл в Chrome или Edge. Используйте оконный режим CS 1.6. Если видите чёрный экран или другое окно, отмените выбор. Перед закрытием страницы сохраните запись.</footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const view=el('view'), clock=el('clock'), note=el('note'), save=el('save');
+const mime='video/webm;codecs=vp8';
+let stream, track, recorder, url, started, timeout, tick, phase, parts=[], problem=false, session=0;
+function ui(next,title,text,controls,meta=''){
+  phase=next;
+  el('panel').classList.toggle('live',next==='record');
+  el('state').textContent=title;
+  el('meta').textContent=meta;
+  note.textContent=text;
+  for(const id of ['pick','start','stop','save','cancel']) el(id).hidden=!controls.includes(id);
+  el('cancel').textContent=next==='done'?'Новая запись':'Отмена';
+  el('empty').hidden=!['idle','choose','wait'].includes(next);
+  view.hidden=!el('empty').hidden;
+}
+function release(){
+  clearTimeout(timeout);clearInterval(tick);
+  if(stream) for (const t of stream.getTracks()) t.stop();
+  stream=null;track=null;view.srcObject=null;
+}
+function reset(message){
+  session++;release();recorder=null;parts=[];problem=false;
+  view.pause();view.controls=false;view.removeAttribute('src');view.load();
+  if(url) URL.revokeObjectURL(url);
+  url=null;save.removeAttribute('href');clock.textContent='00:00';
+  ui('idle','Ожидание',message || 'Выберите окно Counter-Strike в браузере и проверьте изображение. Запись запускается отдельной кнопкой.',['pick']);
+}
+function usable(){return track && track.readyState==='live' && track.getSettings().displaySurface==='window'}
+async function choose(){
+  const id=++session;
+  ui('choose','Выбор окна','Подтвердите выбор в браузере. Запись ещё не идёт.',[]);
+  try{
+    const selected=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'window',frameRate:{ideal:60,max:60},width:{max:1920},height:{max:1080}},audio:false,monitorTypeSurfaces:'exclude',selfBrowserSurface:'exclude',surfaceSwitching:'exclude',systemAudio:'exclude'});
+    if(id!==session){selected.getTracks().forEach(t=>t.stop());return}
+    stream=selected;track=stream.getVideoTracks()[0];
+    if(!usable()||stream.getTracks().length!==1) return reset('Разрешено только отдельное окно без звука. Проверьте источник в браузере и повторите выбор.');
+    track.onended=()=>{if(stream===selected) phase==='record'?stop():reset('Показ окна остановлен.')};
+    view.srcObject=selected;
+    ui('preview','Предпросмотр','Дождитесь изображения игры. Запись ещё не идёт.',['cancel']);
+    await view.play();
+    if(stream!==selected) return;
+    ui('preview','Предпросмотр','Проверьте, что видна только игра. Начните запись, вернитесь в игру и напишите /ssready в чат.',['start','cancel'],view.videoWidth+' × '+view.videoHeight);
+  }catch(e){
+    if(id===session && (phase==='choose'||phase==='preview')) reset(e.name==='NotAllowedError'?'Выбор отменён или браузер запретил показ окна.':'Не удалось открыть окно. Проверьте разрешения браузера и оконный режим игры.');
+  }
+}
+function setClock(){
+  let s=Math.min(90,Math.floor((performance.now()-started)/1000));
+  clock.textContent='0'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  if(s>=90) stop();
+}
+function start(){
+  if(phase!=='preview' || !usable() || track.muted || !view.videoWidth) return reset('Предпросмотр недоступен. Снова выберите игру.');
+  try{
+    recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000,videoKeyFrameIntervalDuration:1000});
+    recorder.ondataavailable=e=>{
+      if(e.data.size)parts.push(e.data);
+      if(phase==='record') setClock();
+    };
+    recorder.onerror=()=>{problem=true;stop()};
+    recorder.onstop=finish;
+    recorder.start(500);
+    started=performance.now();
+    ui('record','Идёт запись','Вернитесь в игру, напишите /ssready в чат. Дождитесь шести меток и сообщения о завершении. Затем остановите запись.',['stop'],'Автостоп через 90 секунд');
+    tick=setInterval(setClock,250);timeout=setTimeout(stop,90000);
+  }catch(e){reset('Браузер не смог начать запись WebM. Попробуйте обновить Chrome или Edge.')}
+}
+function stop(){
+  if(phase!=='record') return;
+  ui('wait','Подготовка видео','Собираем файл для просмотра. Не закрывайте страницу.',[]);
+  if(recorder.state!=='inactive') recorder.stop();
+  release();
+}
+async function finish(){
+  stop();release();
+  const original=new Blob(parts,{type:'video/webm'});parts=[];
+  if(!original.size) return reset('Нет видеоданных. Убедитесь, что окно игры отображается, и повторите запись.');
+  let file=original,warning='';
+  try{file=await indexedWebM(original)}catch{warning=' Перемотка может быть недоступна.'}
+  url=URL.createObjectURL(file);save.href=url;save.download='SPARTA_'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';
+  view.controls=true;view.src=url;view.load();
+  ui('done',problem?'Запись прервана':'Запись остановлена','Просмотрите ролик и сохраните его на диск. Если все шесть меток видны, приложите файл к проверке.'+warning,['save','cancel'],(file.size/1048576).toFixed(1)+' МБ');
+}
+// Chromium отдаёт поток WebM без Duration и Cues. Добавляем индекс кластеров без изменения видеоданных.
+async function indexedWebM(raw){
+  const data=new Uint8Array(await raw.arrayBuffer()),dv=new DataView(data.buffer);
+  const need=ok=>{if(!ok) throw new Error('WebM')};
+  function num(p,n){
+    let x=0;for(let i=0;i<n;i++) x=x*256+data[p+i];return x;
+  }
+  function parse(p){
+    const from=p,n=Math.clz32(data[p])-23;
+    need(n>0&&n<=4);
+    const id=num(p,n);p+=n;
+    const k=Math.clz32(data[p])-23;
+    need(k>0&&k<=8&&p+k<=data.length);
+    const mask=0xff>>k;
+    let size=data[p]&mask,unknown=size===mask;
+    for(let j=1;j<k;j++){size=size*256+data[p+j];unknown=unknown&&data[p+j]===255}
+    p+=k;
+    const end=unknown?data.length:p+size;need(end<=data.length);
+    return {id,from,p,end,unknown};
+  }
+  function be(x){return [x>>>24,(x>>>16)&255,(x>>>8)&255,x&255]}
+  function pack(id,value){need(value.length<0xfffffff);const s=be(value.length);s[0]|=16;return [...id,...s,...value]}
+  const SEG=0x18538067,INFO=0x1549a966,CLUSTER=0x1f43b675;
+  const seg=parse(parse(0).end),info=parse(seg.p);
+  need(seg.id===SEG && seg.unknown && info.id===INFO && !info.unknown && info.end-info.p<4096);
+  let scale=1000000;
+  for(let i=info.p;i<info.end;){
+    const e=parse(i);need(!e.unknown && e.id!==0x4489);
+    if(e.id===0x2ad7b1) scale=num(e.p,e.end-e.p);
+    i=e.end;
+  }
+  const tracks=parse(info.end);need(tracks.id===0x1654ae6b&&!tracks.unknown&&scale>0);
+  let cursor=tracks.end,last=-1,prev=-1;
+  const entries=[];
+  while(cursor<data.length){
+    const cluster=parse(cursor);need(cluster.id===CLUSTER);
+    cursor=cluster.p;let time=-1,first=true;
+    while(cursor<cluster.end){
+      const item=parse(cursor);
+      if(item.id===CLUSTER)break;
+      need(!item.unknown);
+      if(item.id===0xe7)time=num(item.p,item.end-item.p);
+      if(item.id===0xa3||item.id===0xa0){
+        const block=item.id===0xa3?item:parse(item.p);
+        need(time>=0 && (block.id===0xa3||block.id===0xa1) && data[block.p]===0x81);
+        prev=last;last=time+dv.getInt16(block.p+1);
+        if(first) entries.push([last,cluster.from]);
+        first=false;
+      }
+      cursor=item.end;
+    }
+  }
+  need(entries.length>0&&last>=0);
+  const dur=new Uint8Array(8);
+  new DataView(dur.buffer).setFloat64(0,last+(prev<0?33333333/scale:Math.max(1,Math.min(last-prev,100000000/scale))));
+  const newInfo=pack([0x15,0x49,0xa9,0x66],[...data.subarray(info.p,info.end),0x44,0x89,0x88,...dur]);
+  // 4 байта для обеих числовых позиций сохраняют длину индекса при пересчёте смещений.
+  function cues(shift){
+    return pack([0x1c,0x53,0xbb,0x6b],entries.flatMap(([time,pos])=>[0xbb,0x91,0xb3,0x84,...be(time),0xb7,0x89,0xf7,0x81,1,0xf1,0x84,...be(pos-seg.p+shift)]));
+  }
+  const delta=newInfo.length-(info.end-info.from)+cues(0).length;
+  return new Blob([data.subarray(0,seg.p),new Uint8Array(newInfo),data.subarray(info.end,tracks.end),new Uint8Array(cues(delta)),data.subarray(tracks.end)],{type:'video/webm'});
+}
+el('pick').onclick=choose;el('start').onclick=start;el('stop').onclick=stop;
+el('cancel').onclick=()=>{if(phase!=='done'||confirm('Начать заново? Текущая запись исчезнет со страницы.'))reset()};
+addEventListener('pagehide',()=>{if(phase==='record')stop();else if(phase==='choose'||phase==='preview')reset()});
+addEventListener('beforeunload',e=>{if(phase==='record'||phase==='wait'){e.preventDefault();e.returnValue=''}});
+reset();
+if(!window.isSecureContext || !navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder?.isTypeSupported(mime)){
+  ui('idle','Запись недоступна','Откройте файл на ПК в актуальном Chrome или Edge. Проверьте, что браузер разрешает запись окна и поддерживает WebM. Если запись недоступна, сообщите администратору.',[]);
+}
+</script>
+</html>
